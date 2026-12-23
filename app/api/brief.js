@@ -1,12 +1,34 @@
-// Vercel Serverless Function — recibe un brief y lo envía por mail con Resend.
+// Vercel Serverless Function — recibe un brief y lo envía por mail.
 //
-// Variables de entorno:
-//   RESEND_API_KEY    (obligatoria) clave de Resend
-//   BRIEF_FROM_EMAIL  (obligatoria) remitente en un dominio verificado en Resend,
-//                     ej: "Marlo comunica <briefs@marlocomunica.com.ar>"
-//   BRIEF_TO_EMAIL    (opcional) destino; por defecto comunicamarlo@gmail.com
+// Envío por SMTP con Amazon SES, igual que mangui, wody y wapy (nodemailer).
+// Variables de entorno (mismos nombres que en mangui):
+//   SMTP_HOST    ej: email-smtp.sa-east-1.amazonaws.com (sin esto no se envía)
+//   SMTP_PORT    587 (STARTTLS) o 465 con SMTP_SECURE=true
+//   SMTP_USER    usuario SMTP de SES (credenciales de un usuario IAM)
+//   SMTP_PASS    contraseña SMTP de SES
+//   SMTP_SECURE  "true" para TLS directo (puerto 465); si no, STARTTLS
+//   EMAIL_FROM   remitente con dominio verificado en SES,
+//                ej: "Marlo comunica <briefs@marlocomunica.com.ar>"
+//   BRIEF_TO_EMAIL (opcional) destino; por defecto comunicamarlo@gmail.com
+import nodemailer from 'nodemailer';
 import { BRIEFS, briefFields, otherKey } from '../shared/briefs.js';
 import { checkRateLimit } from './_lib/auth.js';
+
+let mailer = null;
+
+function getMailer() {
+  if (!mailer) {
+    const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SECURE } = process.env;
+    const secure = SMTP_SECURE === 'true';
+    mailer = nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: SMTP_PORT ? Number(SMTP_PORT) : secure ? 465 : 587,
+      secure,
+      ...(SMTP_USER ? { auth: { user: SMTP_USER, pass: SMTP_PASS ?? '' } } : {}),
+    });
+  }
+  return mailer;
+}
 
 const DEFAULT_TO = 'comunicamarlo@gmail.com';
 const MAX_TEXT = 5000;
@@ -129,10 +151,8 @@ export default async function handler(req, res) {
   const { answers, errors } = collectAnswers(brief, body);
   if (errors.length) return res.status(400).json({ error: errors.join(' ') });
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.BRIEF_FROM_EMAIL;
-  if (!apiKey || !from) {
-    console.error('Falta RESEND_API_KEY o BRIEF_FROM_EMAIL');
+  if (!process.env.SMTP_HOST || !process.env.EMAIL_FROM) {
+    console.error('[brief] Falta SMTP_HOST o EMAIL_FROM');
     return res.status(503).json({
       error: 'El envío todavía no está configurado. Escribinos por WhatsApp y lo resolvemos.',
     });
@@ -142,26 +162,17 @@ export default async function handler(req, res) {
   const replyTo = answers.find((a) => a.field.id === 'email')?.value;
 
   try {
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from,
-        to: [process.env.BRIEF_TO_EMAIL || DEFAULT_TO],
-        reply_to: replyTo || undefined,
-        subject,
-        html,
-        text,
-      }),
+    await getMailer().sendMail({
+      from: process.env.EMAIL_FROM,
+      to: process.env.BRIEF_TO_EMAIL || DEFAULT_TO,
+      subject,
+      html,
+      text,
+      ...(replyTo ? { replyTo } : {}),
     });
-
-    if (!response.ok) {
-      console.error('Resend error', response.status, await response.text());
-      return res.status(502).json({ error: 'No pudimos enviar el formulario. Probá de nuevo en unos minutos.' });
-    }
     return res.status(200).json({ ok: true });
   } catch (err) {
-    console.error('Error enviando brief', err);
+    console.error('[brief] SMTP error:', err instanceof Error ? err.message : String(err));
     return res.status(502).json({ error: 'No pudimos enviar el formulario. Probá de nuevo en unos minutos.' });
   }
 }
