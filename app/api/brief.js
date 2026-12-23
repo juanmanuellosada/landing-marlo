@@ -1,33 +1,32 @@
-// Vercel Serverless Function — recibe un brief y lo envía por mail.
+// Vercel Serverless Function — recibe un brief y lo envía por mail con Amazon SES.
 //
-// Envío por SMTP con Amazon SES, igual que mangui, wody y wapy (nodemailer).
-// Variables de entorno (mismos nombres que en mangui):
-//   SMTP_HOST    ej: email-smtp.sa-east-1.amazonaws.com (sin esto no se envía)
-//   SMTP_PORT    587 (STARTTLS) o 465 con SMTP_SECURE=true
-//   SMTP_USER    usuario SMTP de SES (credenciales de un usuario IAM)
-//   SMTP_PASS    contraseña SMTP de SES
-//   SMTP_SECURE  "true" para TLS directo (puerto 465); si no, STARTTLS
-//   EMAIL_FROM   remitente con dominio verificado en SES,
-//                ej: "Marlo comunica <briefs@marlocomunica.com.ar>"
-//   BRIEF_TO_EMAIL (opcional) destino; por defecto comunicamarlo@gmail.com
-import nodemailer from 'nodemailer';
+// Sin claves guardadas: la función asume un rol de AWS con el token OIDC de Vercel
+// (https://vercel.com/docs/oidc/aws). El rol solo puede enviar desde marlocomunica.com.ar.
+// Variables de entorno:
+//   AWS_ROLE_ARN     ARN del rol que asume la función (obligatoria)
+//   EMAIL_FROM       remitente con dominio verificado en SES,
+//                    ej: "Marlo comunica <briefs@marlocomunica.com.ar>" (obligatoria)
+//   BRIEF_SES_REGION región de SES; por defecto sa-east-1 (no se usa AWS_REGION
+//                    porque Vercel la pisa con la región de la función)
+//   BRIEF_TO_EMAIL   destino (opcional); por defecto comunicamarlo@gmail.com
+import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
+import { awsCredentialsProvider } from '@vercel/oidc-aws-credentials-provider';
 import { BRIEFS, briefFields, otherKey } from '../shared/briefs.js';
 import { checkRateLimit } from './_lib/auth.js';
 
-let mailer = null;
+let ses = null;
 
-function getMailer() {
-  if (!mailer) {
-    const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SECURE } = process.env;
-    const secure = SMTP_SECURE === 'true';
-    mailer = nodemailer.createTransport({
-      host: SMTP_HOST,
-      port: SMTP_PORT ? Number(SMTP_PORT) : secure ? 465 : 587,
-      secure,
-      ...(SMTP_USER ? { auth: { user: SMTP_USER, pass: SMTP_PASS ?? '' } } : {}),
+function getSes() {
+  if (!ses) {
+    ses = new SESv2Client({
+      region: process.env.BRIEF_SES_REGION || 'sa-east-1',
+      credentials: awsCredentialsProvider({
+        roleArn: process.env.AWS_ROLE_ARN,
+        audience: 'sts.amazonaws.com',
+      }),
     });
   }
-  return mailer;
+  return ses;
 }
 
 const DEFAULT_TO = 'comunicamarlo@gmail.com';
@@ -151,8 +150,8 @@ export default async function handler(req, res) {
   const { answers, errors } = collectAnswers(brief, body);
   if (errors.length) return res.status(400).json({ error: errors.join(' ') });
 
-  if (!process.env.SMTP_HOST || !process.env.EMAIL_FROM) {
-    console.error('[brief] Falta SMTP_HOST o EMAIL_FROM');
+  if (!process.env.AWS_ROLE_ARN || !process.env.EMAIL_FROM) {
+    console.error('[brief] Falta AWS_ROLE_ARN o EMAIL_FROM');
     return res.status(503).json({
       error: 'El envío todavía no está configurado. Escribinos por WhatsApp y lo resolvemos.',
     });
@@ -162,17 +161,25 @@ export default async function handler(req, res) {
   const replyTo = answers.find((a) => a.field.id === 'email')?.value;
 
   try {
-    await getMailer().sendMail({
-      from: process.env.EMAIL_FROM,
-      to: process.env.BRIEF_TO_EMAIL || DEFAULT_TO,
-      subject,
-      html,
-      text,
-      ...(replyTo ? { replyTo } : {}),
-    });
+    await getSes().send(
+      new SendEmailCommand({
+        FromEmailAddress: process.env.EMAIL_FROM,
+        Destination: { ToAddresses: [process.env.BRIEF_TO_EMAIL || DEFAULT_TO] },
+        ...(replyTo ? { ReplyToAddresses: [replyTo] } : {}),
+        Content: {
+          Simple: {
+            Subject: { Data: subject, Charset: 'UTF-8' },
+            Body: {
+              Html: { Data: html, Charset: 'UTF-8' },
+              Text: { Data: text, Charset: 'UTF-8' },
+            },
+          },
+        },
+      }),
+    );
     return res.status(200).json({ ok: true });
   } catch (err) {
-    console.error('[brief] SMTP error:', err instanceof Error ? err.message : String(err));
+    console.error('[brief] SES error:', err?.name, err instanceof Error ? err.message : String(err));
     return res.status(502).json({ error: 'No pudimos enviar el formulario. Probá de nuevo en unos minutos.' });
   }
 }
