@@ -11,7 +11,7 @@
 //   BRIEF_TO_EMAIL   destino (opcional); por defecto comunicamarlo@gmail.com
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import { awsCredentialsProvider } from '@vercel/oidc-aws-credentials-provider';
-import { BRIEFS, briefFields, otherKey } from '../shared/briefs.js';
+import { BRIEFS, EMAIL_RE, briefFields, isVisible, missingFields, otherKey } from '../shared/briefs.js';
 import { checkRateLimit } from './_lib/auth.js';
 
 let ses = null;
@@ -31,7 +31,6 @@ function getSes() {
 
 const DEFAULT_TO = 'comunicamarlo@gmail.com';
 const MAX_TEXT = 5000;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const escapeHtml = (value) =>
   String(value)
@@ -53,7 +52,7 @@ export function collectAnswers(brief, body) {
   for (const field of briefFields(brief)) {
     if (field.type === 'info') continue;
 
-    if (field.showIf && raw[field.showIf.field] !== field.showIf.equals) continue;
+    if (!isVisible(field, raw)) continue;
 
     let value = '';
     if (field.type === 'checkbox') {
@@ -77,11 +76,19 @@ export function collectAnswers(brief, body) {
     if (field.type === 'email' && value && !EMAIL_RE.test(value)) {
       errors.push(`${field.label}: el email no es válido.`);
     }
-    if (field.required && !value) errors.push(`${field.label}: es obligatorio.`);
-
     answers.push({ field, value });
   }
-  return { answers, errors };
+
+  // Todas las preguntas visibles son obligatorias (sin aceptar solo espacios).
+  const missing = missingFields(brief, raw);
+  if (missing.length) {
+    errors.push(
+      missing.length === 1
+        ? 'Falta responder 1 pregunta.'
+        : `Faltan responder ${missing.length} preguntas.`,
+    );
+  }
+  return { answers, errors, missing: missing.map((f) => f.id) };
 }
 
 function buildEmail(brief, answers) {
@@ -147,8 +154,8 @@ export default async function handler(req, res) {
   const brief = BRIEFS[body.brief];
   if (!brief) return res.status(400).json({ error: 'Formulario desconocido.' });
 
-  const { answers, errors } = collectAnswers(brief, body);
-  if (errors.length) return res.status(400).json({ error: errors.join(' ') });
+  const { answers, errors, missing } = collectAnswers(brief, body);
+  if (errors.length) return res.status(400).json({ error: errors.join(' '), missing });
 
   if (!process.env.AWS_ROLE_ARN || !process.env.EMAIL_FROM) {
     console.error('[brief] Falta AWS_ROLE_ARN o EMAIL_FROM');

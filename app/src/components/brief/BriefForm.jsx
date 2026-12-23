@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import BriefLayout from './BriefLayout';
 import Badge from '../ui/Badge';
-import { BRIEFS, otherKey } from '../../../shared/briefs';
+import { BRIEFS, NONE_HINT, REQUIRED_NOTE, isVisible, missingFields, otherKey } from '../../../shared/briefs';
 import { briefPath } from '../../lib/briefLinks';
 
-const INPUT =
-  'w-full rounded-lg border border-charcoal/15 bg-white px-4 py-3 text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:ring-2 focus:ring-brand-orange focus:border-brand-orange transition';
+const INPUT_BASE =
+  'w-full rounded-lg border bg-white px-4 py-3 text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:ring-2 focus:ring-brand-orange focus:border-brand-orange transition';
+const INPUT = `${INPUT_BASE} border-charcoal/15`;
+const INPUT_INVALID = `${INPUT_BASE} border-red-600 border-2`;
 const LABEL = 'block font-garet font-bold text-charcoal leading-snug';
 const HINT = 'mt-1 text-sm text-charcoal/60 leading-snug';
 
@@ -20,7 +22,7 @@ const loadDraft = (slug) => {
   }
 };
 
-const Field = ({ field, answers, setAnswer }) => {
+const Field = ({ field, answers, setAnswer, invalid }) => {
   const value = answers[field.id];
   const labelId = `${field.id}-label`;
 
@@ -37,9 +39,9 @@ const Field = ({ field, answers, setAnswer }) => {
     <>
       <label id={labelId} htmlFor={field.id} className={LABEL}>
         {field.label}
-        {field.required && <span className="text-brand-orange"> *</span>}
       </label>
       {field.hint && <p className={HINT}>{field.hint}</p>}
+      {field.allowNone && !field.compact && <p className={HINT}>{NONE_HINT}</p>}
     </>
   );
 
@@ -155,11 +157,12 @@ const Field = ({ field, answers, setAnswer }) => {
     id: field.id,
     name: field.id,
     value: value || '',
-    required: field.required,
+    'aria-invalid': invalid || undefined,
+    'aria-describedby': invalid ? `${field.id}-error` : undefined,
     maxLength: field.maxLength || 5000,
     placeholder: field.placeholder,
     onChange: (e) => setAnswer(field.id, e.target.value),
-    className: `${INPUT} mt-2`,
+    className: `${invalid ? INPUT_INVALID : INPUT} mt-2`,
   };
 
   return (
@@ -168,7 +171,11 @@ const Field = ({ field, answers, setAnswer }) => {
       {field.type === 'textarea' ? (
         <textarea rows={field.rows || 3} {...common} />
       ) : (
-        <input type={field.type === 'url' ? 'url' : field.type === 'email' ? 'email' : 'text'} {...common} />
+        <input
+          type={field.type === 'email' ? 'email' : 'text'}
+          inputMode={field.type === 'url' ? 'url' : undefined}
+          {...common}
+        />
       )}
     </div>
   );
@@ -181,6 +188,7 @@ const BriefForm = () => {
   const [status, setStatus] = useState('idle'); // idle | sending | sent | error
   const [error, setError] = useState('');
   const [website, setWebsite] = useState(''); // honeypot
+  const [attempted, setAttempted] = useState(false); // ya intentó enviar
 
   useEffect(() => {
     if (!brief || status === 'sent') return;
@@ -191,17 +199,35 @@ const BriefForm = () => {
     }
   }, [answers, brief, slug, status]);
 
-  const visible = useMemo(
-    () => (field) => !field.showIf || answers[field.showIf.field] === field.showIf.equals,
-    [answers],
+  const visible = useMemo(() => (field) => isVisible(field, answers), [answers]);
+
+  // Después del primer intento de envío, las faltantes se recalculan al responder.
+  const missingIds = useMemo(
+    () => (brief && attempted ? new Set(missingFields(brief, answers).map((f) => f.id)) : new Set()),
+    [brief, attempted, answers],
   );
 
   if (!brief) return <Navigate to={briefPath()} replace />;
 
   const setAnswer = (id, v) => setAnswers((prev) => ({ ...prev, [id]: v }));
 
+  const goToField = (id) => {
+    const el = document.getElementById(`field-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.querySelector('input:not([type="hidden"]), textarea')?.focus({ preventScroll: true });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const missing = missingFields(brief, answers);
+    if (missing.length) {
+      setAttempted(true);
+      setStatus('idle');
+      setError('');
+      goToField(missing[0].id);
+      return;
+    }
     setStatus('sending');
     setError('');
     try {
@@ -211,6 +237,10 @@ const BriefForm = () => {
         body: JSON.stringify({ brief: slug, answers, website }),
       });
       const data = await res.json().catch(() => ({}));
+      if (!res.ok && Array.isArray(data.missing) && data.missing.length) {
+        setAttempted(true);
+        goToField(data.missing[0]);
+      }
       if (!res.ok) throw new Error(data.error || 'No pudimos enviar el formulario.');
       setStatus('sent');
       try {
@@ -258,9 +288,10 @@ const BriefForm = () => {
               {brief.title}
             </h1>
             <p className="mt-3 text-base md:text-lg font-garet text-white/85">{brief.intro}</p>
+            <p className="mt-2 text-sm md:text-base text-white/70">{REQUIRED_NOTE}</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-8">
+          <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-8">
             {brief.sections.map((section) => (
               <div
                 key={section.title}
@@ -277,11 +308,26 @@ const BriefForm = () => {
                       : 'space-y-7'
                   }
                 >
-                  {section.fields.filter(visible).map((field) => (
-                    <div key={field.id} className={field.compact ? '' : 'sm:col-span-2'}>
-                      <Field field={field} answers={answers} setAnswer={setAnswer} />
-                    </div>
-                  ))}
+                  {section.fields.filter(visible).map((field) => {
+                    const invalid = missingIds.has(field.id);
+                    const hasText = typeof answers[field.id] === 'string' && answers[field.id].trim();
+                    return (
+                      <div
+                        key={field.id}
+                        id={`field-${field.id}`}
+                        className={`scroll-mt-24 ${field.compact ? '' : 'sm:col-span-2'}`}
+                      >
+                        <Field field={field} answers={answers} setAnswer={setAnswer} invalid={invalid} />
+                        {invalid && (
+                          <p id={`${field.id}-error`} className="mt-2 text-sm font-bold text-red-700">
+                            {field.type === 'email' && hasText
+                              ? 'Escribí un email válido.'
+                              : 'Falta responder esta pregunta.'}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             ))}
@@ -300,7 +346,15 @@ const BriefForm = () => {
               </label>
             </div>
 
-            {status === 'error' && (
+            {missingIds.size > 0 && (
+              <p role="alert" className="bg-white text-brand-dark rounded-xl p-4 font-bold shadow-md">
+                {missingIds.size === 1
+                  ? 'Te falta responder 1 pregunta. La marcamos en rojo.'
+                  : `Te faltan responder ${missingIds.size} preguntas. Las marcamos en rojo.`}
+              </p>
+            )}
+
+            {status === 'error' && missingIds.size === 0 && (
               <p role="alert" className="bg-white text-brand-dark rounded-xl p-4 font-bold shadow-md">
                 {error}
               </p>

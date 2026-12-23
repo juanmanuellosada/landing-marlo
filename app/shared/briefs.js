@@ -10,13 +10,21 @@
  *   rating    — número del 1 al 10
  *   info      — solo texto informativo (no se envía)
  * `showIf: { field, equals }` muestra el campo solo si otro campo tiene ese valor.
+ *
+ * Todas las preguntas son obligatorias (salvo `info`); una pregunta con `showIf`
+ * se exige solo cuando está visible. `allowNone` muestra la ayuda para responder
+ * "No tengo" en preguntas que no todas las marcas pueden contestar.
  */
+
+export const REQUIRED_NOTE =
+  'Todas las preguntas son obligatorias. Si alguna no aplica a tu marca, escribí "No tengo" o "No sé".';
+export const NONE_HINT = 'Si no tenés, escribí "No tengo".';
 
 const contactSection = {
   title: 'Tus datos',
   fields: [
-    { id: 'nombre', type: 'text', label: 'Tu nombre', required: true, maxLength: 120 },
-    { id: 'email', type: 'email', label: 'Tu email', required: true, maxLength: 200 },
+    { id: 'nombre', type: 'text', label: 'Tu nombre', maxLength: 120 },
+    { id: 'email', type: 'email', label: 'Tu email', maxLength: 200 },
   ],
 };
 
@@ -33,7 +41,7 @@ export const BRIEFS = {
         title: 'Sobre tu marca',
         fields: [
           { id: 'iv_01', type: 'textarea', label: '1. ¿Cuál es el nombre de la marca? ¿Tiene un significado? ¿Hay alguna historia importante detrás?' },
-          { id: 'iv_02', type: 'textarea', label: '2. ¿La marca tiene Instagram, Facebook u otras redes sociales? ¿Cuál es el usuario?' },
+          { id: 'iv_02', allowNone: true, type: 'textarea', label: '2. ¿La marca tiene Instagram, Facebook u otras redes sociales? ¿Cuál es el usuario?' },
           { id: 'iv_03', type: 'textarea', label: '3. Describí en una oración de qué trata la marca. ¿Qué servicios o productos ofrece?' },
           { id: 'iv_04', type: 'textarea', label: '4. ¿Cuáles son los valores más importantes de la marca? (Confianza, compromiso, calidad, etc.).' },
           { id: 'iv_05', type: 'textarea', label: '5. ¿Cómo y quién es tu cliente ideal? ¿Qué edad tiene? ¿De qué género es? ¿A qué clase social pertenece?' },
@@ -44,10 +52,10 @@ export const BRIEFS = {
       {
         title: 'Estilo e imagen',
         fields: [
-          { id: 'iv_08', type: 'textarea', label: '8. Dejame links de referencias visuales que te gusten (Instagram, logos, paletas de colores, ilustraciones, etc.). Si querés, podés armar un tablero de Pinterest y compartirme el link.' },
+          { id: 'iv_08', allowNone: true, type: 'textarea', label: '8. Dejame links de referencias visuales que te gusten (Instagram, logos, paletas de colores, ilustraciones, etc.). Si querés, podés armar un tablero de Pinterest y compartirme el link.' },
           { id: 'iv_09', type: 'textarea', label: '9. Usá adjetivos para describir el aspecto y la imagen deseada para tu marca.' },
           { id: 'iv_10', type: 'textarea', label: '10. ¿Hay algún isotipo (ícono, dibujo o monograma) que quieras que aparezca en el logo?' },
-          { id: 'iv_11', type: 'textarea', label: '11. ¿Tenés un logotipo actual? Si la respuesta es afirmativa, ¿qué elementos de ese logotipo te gustaría conservar?' },
+          { id: 'iv_11', allowNone: true, type: 'textarea', label: '11. ¿Tenés un logotipo actual? Si la respuesta es afirmativa, ¿qué elementos de ese logotipo te gustaría conservar?' },
           { id: 'iv_12', type: 'textarea', label: '12. ¿Tenés alguna preferencia de color o paleta de colores?' },
           { id: 'iv_13', type: 'textarea', label: '13. ¿Hay colores, estilos o referencias que definitivamente NO te gusten?' },
           { id: 'iv_14', type: 'textarea', label: '14. Si tu marca hablara, ¿cómo hablaría? (Formal, cercana, divertida, seria, etc.).' },
@@ -78,11 +86,11 @@ export const BRIEFS = {
         title: 'Redes sociales y página web',
         hint: 'Dejá los links o @',
         fields: [
-          { id: 'rs_instagram', type: 'text', label: 'Instagram', compact: true },
-          { id: 'rs_facebook', type: 'text', label: 'Facebook', compact: true },
-          { id: 'rs_tiktok', type: 'text', label: 'TikTok', compact: true },
-          { id: 'rs_x', type: 'text', label: 'X / Twitter', compact: true },
-          { id: 'rs_web', type: 'text', label: 'Web u otras', compact: true },
+          { id: 'rs_instagram', allowNone: true, type: 'text', placeholder: '@usuario, link o "No tengo"', label: 'Instagram', compact: true },
+          { id: 'rs_facebook', allowNone: true, type: 'text', placeholder: '@usuario, link o "No tengo"', label: 'Facebook', compact: true },
+          { id: 'rs_tiktok', allowNone: true, type: 'text', placeholder: '@usuario, link o "No tengo"', label: 'TikTok', compact: true },
+          { id: 'rs_x', allowNone: true, type: 'text', placeholder: '@usuario, link o "No tengo"', label: 'X / Twitter', compact: true },
+          { id: 'rs_web', allowNone: true, type: 'text', placeholder: '@usuario, link o "No tengo"', label: 'Web u otras', compact: true },
           {
             id: 'rs_identidad',
             type: 'radio',
@@ -94,6 +102,7 @@ export const BRIEFS = {
           },
           {
             id: 'rs_identidad_link',
+            allowNone: true,
             type: 'url',
             label: 'Link a tu identidad visual',
             hint: 'Por ejemplo, una carpeta de Google Drive o un PDF compartido.',
@@ -122,7 +131,7 @@ export const BRIEFS = {
       {
         title: '🌈 Estilo e inspiración',
         fields: [
-          { id: 'rs_marcas_gustan', type: 'textarea', label: 'Marcas que te gustan por su identidad o redes (mínimo 2):', hint: '(Adjuntá links o @)' },
+          { id: 'rs_marcas_gustan', allowNone: true, type: 'textarea', label: 'Marcas que te gustan por su identidad o redes (mínimo 2):', hint: '(Adjuntá links o @)' },
           { id: 'rs_no_gustan', type: 'textarea', label: '¿Qué estilos o redes NO te gustan?', hint: '¿Por qué?' },
           { id: 'rs_colores', type: 'textarea', label: '¿Qué colores y tipografías preferís?', hint: 'Adjuntá referencias si tenés.' },
           { id: 'rs_diseno', type: 'textarea', label: '¿Te imaginás algo puntual para tu diseño de contenido?', hint: '(Colores, formas, estilo visual…)' },
@@ -159,10 +168,11 @@ export const BRIEFS = {
           },
           {
             id: 'rs_drive',
+            allowNone: true,
             type: 'url',
             label: 'Carpeta de Google Drive con:',
             hint: 'Mínimo 6 fotos y 2 videos de la marca (local, foto del local, entrada, etc.). En caso de no tener, se usarán imágenes de banco de imágenes sin copyright. En caso de que haya un dueño que vaya a aparecer en la marca, solicitamos al menos 2 fotos de esa persona. Idealmente organizados en carpetas (productos, equipo, local, etc.).',
-            placeholder: 'https://drive.google.com/...',
+            placeholder: 'https://drive.google.com/... o "No tengo"',
           },
         ],
       },
@@ -177,3 +187,33 @@ export const briefFields = (brief) => brief.sections.flatMap((s) => s.fields);
 
 /** Valor "Otra" de un checkbox se guarda en `${id}__otra`. */
 export const otherKey = (id) => `${id}__otra`;
+
+/** Si el campo se muestra con las respuestas actuales. */
+export const isVisible = (field, raw) =>
+  !field.showIf || (raw || {})[field.showIf.field] === field.showIf.equals;
+
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Si el campo tiene una respuesta válida (sin contar espacios). */
+export function isAnswered(field, raw) {
+  const v = (raw || {})[field.id];
+  if (field.type === 'checkbox') {
+    const allowed = new Set(field.options.map((o) => o.value));
+    const picked = Array.isArray(v) && v.some((x) => allowed.has(x));
+    const other = (raw || {})[otherKey(field.id)];
+    return picked || (typeof other === 'string' && other.trim() !== '');
+  }
+  if (field.type === 'radio') return field.options.some((o) => o.value === v);
+  if (field.type === 'rating') {
+    const n = Number(v);
+    return v !== '' && v != null && Number.isInteger(n) && n >= 1 && n <= 10;
+  }
+  if (typeof v !== 'string' || v.trim() === '') return false;
+  return field.type === 'email' ? EMAIL_RE.test(v.trim()) : true;
+}
+
+/** Campos visibles que faltan responder, en orden. */
+export const missingFields = (brief, raw) =>
+  briefFields(brief).filter(
+    (f) => f.type !== 'info' && isVisible(f, raw) && !isAnswered(f, raw),
+  );
