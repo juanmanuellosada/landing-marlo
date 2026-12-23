@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { landingHref } from '../../lib/briefLinks';
 
 /**
@@ -6,10 +7,17 @@ import { landingHref } from '../../lib/briefLinks';
  */
 const BriefLayout = ({ children }) => {
   const home = landingHref();
+  const topRef = useRef(null);
+
+  // Al entrar desde la landing el scroll queda abajo: arrancar arriba.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    topRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }, []);
   const external = home.startsWith('http');
 
   return (
-    <div className="min-h-screen bg-brand-orange font-sans text-white selection:bg-white selection:text-brand-orange overflow-x-hidden relative">
+    <div ref={topRef} className="min-h-screen bg-brand-orange font-sans text-white selection:bg-white selection:text-brand-orange overflow-x-hidden relative">
       <div className="fixed inset-0 z-0 pointer-events-none flex items-center justify-center">
         <img
           src="/images/logo-m.png"
