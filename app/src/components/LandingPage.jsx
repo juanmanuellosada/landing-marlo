@@ -7,6 +7,7 @@ import Services from './Services';
 import Proyectos from './Proyectos';
 import Testimonios from './Testimonios';
 import Strategies from './Strategies';
+import BriefSection from './BriefSection';
 import Footer from './Footer';
 import Marquee from './Marquee';
 
@@ -36,6 +37,7 @@ const LandingPage = () => {
         <Proyectos />
         <Testimonios />
         <Strategies />
+        <BriefSection />
         <Footer />
       </div>
 
