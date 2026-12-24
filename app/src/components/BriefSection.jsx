@@ -12,7 +12,7 @@ const BriefSection = () => (
           <Badge className="text-base px-5 py-2">📝 Empecemos tu proyecto</Badge>
         </div>
         <p className="text-center text-lg font-garet text-charcoal/80 max-w-2xl mx-auto mb-12">
-          Completá el brief del servicio que te interesa y te escribimos para arrancar. No hace falta tener todas las respuestas: ¡lo vemos juntxs después!
+          Completá el brief del servicio que te interesa y te escribimos para arrancar. Necesitamos que respondas todas las preguntas: si alguna no aplica a tu marca, poné «No tengo» o «No sé».
         </p>
         <BriefCards hrefFor={briefHref} />
       </div>

@@ -16,9 +16,7 @@
  * "No tengo" en preguntas que no todas las marcas pueden contestar.
  */
 
-export const REQUIRED_NOTE =
-  'Todas las preguntas son obligatorias. Si alguna no aplica a tu marca, escribí "No tengo" o "No sé".';
-export const NONE_HINT = 'Si no tenés, escribí "No tengo".';
+export const NONE_HINT = 'Si no tenés, poné «No tengo».';
 
 const contactSection = {
   title: 'Tus datos',
@@ -34,7 +32,7 @@ export const BRIEFS = {
     title: 'Brief de identidad visual',
     emoji: '🎨',
     cardText: 'Para crear o renovar el logo y la identidad de tu marca.',
-    intro: 'No te preocupes si no sabés qué responder en alguna de las preguntas. ¡Lo vemos juntxs después!',
+    intro: 'Necesitamos que respondas todas las preguntas: si alguna no aplica a tu marca, poné «No tengo» o «No sé». ¡Después lo vemos juntxs!',
     sections: [
       contactSection,
       {
@@ -69,7 +67,7 @@ export const BRIEFS = {
     title: 'Brief redes',
     emoji: '📲',
     cardText: 'Para que gestionemos el contenido y las redes de tu marca.',
-    intro: 'No te preocupes si no sabés qué responder en alguna de las preguntas. ¡Lo vemos juntxs después!',
+    intro: 'Necesitamos que respondas todas las preguntas: si alguna no aplica a tu marca, poné «No tengo» o «No sé». ¡Después lo vemos juntxs!',
     sections: [
       contactSection,
       {
@@ -86,11 +84,11 @@ export const BRIEFS = {
         title: 'Redes sociales y página web',
         hint: 'Dejá los links o @',
         fields: [
-          { id: 'rs_instagram', allowNone: true, type: 'text', placeholder: '@usuario, link o "No tengo"', label: 'Instagram', compact: true },
-          { id: 'rs_facebook', allowNone: true, type: 'text', placeholder: '@usuario, link o "No tengo"', label: 'Facebook', compact: true },
-          { id: 'rs_tiktok', allowNone: true, type: 'text', placeholder: '@usuario, link o "No tengo"', label: 'TikTok', compact: true },
-          { id: 'rs_x', allowNone: true, type: 'text', placeholder: '@usuario, link o "No tengo"', label: 'X / Twitter', compact: true },
-          { id: 'rs_web', allowNone: true, type: 'text', placeholder: '@usuario, link o "No tengo"', label: 'Web u otras', compact: true },
+          { id: 'rs_instagram', allowNone: true, type: 'text', placeholder: '@usuario, link o «No tengo»', label: 'Instagram', compact: true },
+          { id: 'rs_facebook', allowNone: true, type: 'text', placeholder: '@usuario, link o «No tengo»', label: 'Facebook', compact: true },
+          { id: 'rs_tiktok', allowNone: true, type: 'text', placeholder: '@usuario, link o «No tengo»', label: 'TikTok', compact: true },
+          { id: 'rs_x', allowNone: true, type: 'text', placeholder: '@usuario, link o «No tengo»', label: 'X / Twitter', compact: true },
+          { id: 'rs_web', allowNone: true, type: 'text', placeholder: '@usuario, link o «No tengo»', label: 'Web u otras', compact: true },
           {
             id: 'rs_identidad',
             type: 'radio',
@@ -172,7 +170,7 @@ export const BRIEFS = {
             type: 'url',
             label: 'Carpeta de Google Drive con:',
             hint: 'Mínimo 6 fotos y 2 videos de la marca (local, foto del local, entrada, etc.). En caso de no tener, se usarán imágenes de banco de imágenes sin copyright. En caso de que haya un dueño que vaya a aparecer en la marca, solicitamos al menos 2 fotos de esa persona. Idealmente organizados en carpetas (productos, equipo, local, etc.).',
-            placeholder: 'https://drive.google.com/... o "No tengo"',
+            placeholder: 'https://drive.google.com/... o «No tengo»',
           },
         ],
       },

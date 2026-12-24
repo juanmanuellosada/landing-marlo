@@ -12,7 +12,7 @@ const BriefHome = () => (
           </h1>
         </div>
         <p className="text-center text-lg font-garet text-white/90 max-w-2xl mx-auto mb-12">
-          Elegí el brief del servicio que querés hacer. No te preocupes si no sabés qué responder en alguna de las preguntas. ¡Lo vemos juntxs después!
+          Elegí el brief del servicio que querés hacer. Necesitamos que respondas todas las preguntas: si alguna no aplica a tu marca, poné «No tengo» o «No sé».
         </p>
         <BriefCards hrefFor={briefPath} internal />
       </div>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import BriefLayout from './BriefLayout';
 import Badge from '../ui/Badge';
-import { BRIEFS, NONE_HINT, REQUIRED_NOTE, isVisible, missingFields, otherKey } from '../../../shared/briefs';
+import { BRIEFS, NONE_HINT, isVisible, missingFields, otherKey } from '../../../shared/briefs';
 import { briefPath } from '../../lib/briefLinks';
 
 const INPUT_BASE =
@@ -288,7 +288,6 @@ const BriefForm = () => {
               {brief.title}
             </h1>
             <p className="mt-3 text-base md:text-lg font-garet text-white/85">{brief.intro}</p>
-            <p className="mt-2 text-sm md:text-base text-white/70">{REQUIRED_NOTE}</p>
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-8">
