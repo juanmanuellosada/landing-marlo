@@ -1,6 +1,7 @@
 import BriefLayout from './BriefLayout';
 import BriefCards from './BriefCards';
 import { briefPath } from '../../lib/briefLinks';
+import { CHOOSE_TEXT } from '../../../shared/briefs';
 
 const BriefHome = () => (
   <BriefLayout>
@@ -11,9 +12,11 @@ const BriefHome = () => (
             Contanos sobre tu marca
           </h1>
         </div>
-        <p className="text-center text-lg font-garet text-white/90 max-w-2xl mx-auto mb-12">
-          Elegí el brief del servicio que querés hacer. Necesitamos que respondas todas las preguntas: si alguna no aplica a tu marca, poné «No tengo» o «No sé».
-        </p>
+        <div className="text-center text-lg font-garet text-white/90 max-w-2xl mx-auto mb-12 space-y-4">
+          {CHOOSE_TEXT.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </div>
         <BriefCards hrefFor={briefPath} internal />
       </div>
     </section>

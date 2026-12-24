@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import BriefLayout from './BriefLayout';
 import Badge from '../ui/Badge';
-import { BRIEFS, NONE_HINT, isVisible, missingFields, otherKey } from '../../../shared/briefs';
+import { BRIEFS, FORM_INTRO, FORM_NOTE, NONE_HINT, isVisible, missingFields, otherKey } from '../../../shared/briefs';
 import { briefPath } from '../../lib/briefLinks';
 
 const INPUT_BASE =
@@ -287,8 +287,16 @@ const BriefForm = () => {
               <span aria-hidden="true">{brief.emoji} </span>
               {brief.title}
             </h1>
-            <p className="mt-3 text-base md:text-lg font-garet text-white/85">{brief.intro}</p>
+            <div className="mt-3 space-y-3 text-base md:text-lg font-garet text-white/85">
+              {FORM_INTRO.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </div>
           </div>
+
+          <p className="mt-4 bg-surface-cream text-charcoal/85 rounded-2xl shadow-xl border-l-8 border-brand-orange px-5 py-4 md:px-6 text-sm md:text-base leading-relaxed">
+            {FORM_NOTE}
+          </p>
 
           <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-8">
             {brief.sections.map((section) => (
