@@ -294,7 +294,7 @@ const BriefForm = () => {
             </div>
           </div>
 
-          <p className="mt-4 bg-surface-cream text-charcoal/85 rounded-2xl shadow-xl border-l-8 border-brand-orange px-5 py-4 md:px-6 text-sm md:text-base leading-relaxed">
+          <p className="mt-4 bg-surface-cream text-charcoal/85 rounded-2xl shadow-xl px-5 py-4 md:px-6 text-sm md:text-base leading-relaxed">
             {FORM_NOTE}
           </p>
 
